@@ -18,6 +18,7 @@ import {
   updateAllBadgeScores,
   updateProfile
 } from '../Controller/personalprofilecontroller.js';
+import { generateCodeFromPrompt } from '../Controller/deepcontroler.js';
 
 const userroutes = express.Router();
 
@@ -148,5 +149,7 @@ userroutes.get('/profile', getPublicProfiles);
 userroutes.get('/:userId/picture', getProfilePicture);
 userroutes.get('/profiledetail/:id', getProfileById);
 userroutes.patch('/update-badge-score/:id', updateAllBadgeScores);
+
+userroutes.post('/generate', generateCodeFromPrompt);
 
 export default userroutes;
