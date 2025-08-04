@@ -651,30 +651,45 @@ export const updateProfile = async (req, res) => {
 
 export const getPublicProfiles = async (req, res) => {
   try {
- 
     const loggedInUserId = req.query.loggedInUserId;
-    
     
     console.log(`Received userId for exclusion: ${loggedInUserId}`);
     
-
     const filter = {};
     if (loggedInUserId && mongoose.Types.ObjectId.isValid(loggedInUserId)) {
       filter.userId = { $ne: new mongoose.Types.ObjectId(loggedInUserId) };
     }
-
    
     const profiles = await ProfileModel.find(filter)
       .sort({ createdAt: -1 })
       .lean();
 
-    
+    // Get current user's companies if logged in
+    let userCompanies = [];
+    if (loggedInUserId) {
+      const userProfile = await ProfileModel.findOne({ userId: loggedInUserId });
+      userCompanies = userProfile?.experience?.map(exp => exp.company.toLowerCase()) || [];
+    }
+
+    // Add canValidate flag to each profile
+    const profilesWithValidationInfo = await Promise.all(profiles.map(async profile => {
+      const profileCompanies = profile.experience?.map(exp => exp.company.toLowerCase()) || [];
+      const commonCompanies = userCompanies.filter(company => 
+        profileCompanies.includes(company)
+      );
+      
+      return {
+        ...profile,
+        canValidate: commonCompanies.length > 0
+      };
+    }));
+
     console.log(`Filtering out profile for userId: ${loggedInUserId}`);
     console.log(`Found ${profiles.length} public profiles after filtering`);
 
     res.status(200).json({
       success: true,
-      profiles
+      profiles: profilesWithValidationInfo
     });
 
   } catch (error) {
@@ -781,11 +796,27 @@ const checkExistingVote = (profile, fieldPath, voterId) => {
   return votedBy && votedBy.map(String).includes(voterId);
 };
 
+const hasMatchingCompanies = async (validatorId, validateeId) => {
+  const [validator, validatee] = await Promise.all([
+    ProfileModel.findOne({ userId: validatorId }),
+    ProfileModel.findOne({ userId: validateeId })
+  ]);
+  
+  if (!validator || !validatee) return false;
+  
+  const validatorCompanies = validator.experience?.map(e => e.company.toLowerCase()) || [];
+  const validateeCompanies = validatee.experience?.map(e => e.company.toLowerCase()) || [];
+  
+  return validatorCompanies.some(c => validateeCompanies.includes(c));
+};
+
+// Update the updateAllBadgeScores function
 export const updateAllBadgeScores = async (req, res) => {
   try {
     const { id } = req.params;
     const { voterId, ...votes } = req.body;
 
+    // Validation checks
     if (!voterId) {
       return res.status(400).json({ success: false, error: "Voter ID is required to cast votes." });
     }
@@ -796,9 +827,18 @@ export const updateAllBadgeScores = async (req, res) => {
       return res.status(400).json({ success: false, error: "Invalid profile ID format" });
     }
 
+    // Check if validator can validate this profile
     const profile = await ProfileModel.findById(id);
     if (!profile) {
       return res.status(404).json({ success: false, error: "Profile not found" });
+    }
+
+    const canValidate = await hasMatchingCompanies(voterId, profile.userId);
+    if (!canValidate) {
+      return res.status(403).json({ 
+        success: false, 
+        error: "You can only validate profiles that share at least one company in their work experience with you." 
+      });
     }
 
     const updates = { $inc: {}, $set: {}, $addToSet: {}, $pull: {} };
@@ -881,6 +921,7 @@ export const updateAllBadgeScores = async (req, res) => {
       });
     }
 
+    // Perform the update and get the updated document
     const updatedProfile = await ProfileModel.findByIdAndUpdate(
       id,
       updates,
@@ -905,7 +946,6 @@ export const updateAllBadgeScores = async (req, res) => {
     });
   }
 };
-
 
 
 

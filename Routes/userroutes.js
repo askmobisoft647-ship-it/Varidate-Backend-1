@@ -150,6 +150,32 @@ userroutes.get('/:userId/picture', getProfilePicture);
 userroutes.get('/profiledetail/:id', getProfileById);
 userroutes.patch('/update-badge-score/:id', updateAllBadgeScores);
 
+// Add this new route
+userroutes.get('/can-validate/:profileId', async (req, res) => {
+  try {
+    const { profileId } = req.params;
+    const { userId } = req.query;
+
+    const [validator, profile] = await Promise.all([
+      ProfileModel.findOne({ userId }),
+      ProfileModel.findById(profileId)
+    ]);
+
+    if (!validator || !profile) {
+      return res.status(404).json({ success: false, message: "Profile not found" });
+    }
+
+    const validatorCompanies = validator.experience?.map(e => e.company.toLowerCase()) || [];
+    const profileCompanies = profile.experience?.map(e => e.company.toLowerCase()) || [];
+
+    const canValidate = validatorCompanies.some(c => profileCompanies.includes(c));
+
+    res.json({ success: true, canValidate });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
 userroutes.post('/generate', generateCodeFromPrompt);
 
 export default userroutes;
