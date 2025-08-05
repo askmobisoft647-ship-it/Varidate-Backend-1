@@ -812,6 +812,7 @@ export const getProfilePicture = async (req, res) => {
 
 
 
+
 const BADGE_THRESHOLDS = [
   { name: "Platinum", threshold: 20 },
   { name: "Gold", threshold: 10 },
@@ -846,17 +847,29 @@ const checkExistingVote = (profile, fieldPath, voterId) => {
 };
 
 const hasMatchingCompanies = async (validatorId, validateeId) => {
-  const [validator, validatee] = await Promise.all([
-    ProfileModel.findOne({ userId: validatorId }),
-    ProfileModel.findOne({ userId: validateeId })
-  ]);
-  
-  if (!validator || !validatee) return false;
-  
-  const validatorCompanies = validator.experience?.map(e => e.company.toLowerCase()) || [];
-  const validateeCompanies = validatee.experience?.map(e => e.company.toLowerCase()) || [];
-  
-  return validatorCompanies.some(c => validateeCompanies.includes(c));
+  try {
+    const [validatorProfile, validateeProfile] = await Promise.all([
+      ProfileModel.findOne({ userId: validatorId }),
+      ProfileModel.findOne({ userId: validateeId })
+    ]);
+    
+    if (!validatorProfile || !validateeProfile) return false;
+    
+    const validatorCompanies = validatorProfile.experience?.map(exp => 
+      exp.company?.toLowerCase().trim()
+    ).filter(Boolean) || [];
+    
+    const validateeCompanies = validateeProfile.experience?.map(exp => 
+      exp.company?.toLowerCase().trim()
+    ).filter(Boolean) || [];
+    
+    return validatorCompanies.some(company => 
+      validateeCompanies.includes(company)
+    );
+  } catch (error) {
+    console.error('Company matching error:', error);
+    return false;
+  }
 };
 
 
@@ -867,21 +880,34 @@ export const updateAllBadgeScores = async (req, res) => {
 
     // Validation checks
     if (!voterId) {
-      return res.status(400).json({ success: false, error: "Voter ID is required to cast votes." });
+      return res.status(400).json({ 
+        success: false, 
+        error: "Voter ID is required to cast votes." 
+      });
     }
     if (!mongoose.Types.ObjectId.isValid(voterId)) {
-      return res.status(400).json({ success: false, error: "Invalid voter ID format." });
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid voter ID format." 
+      });
     }
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, error: "Invalid profile ID format" });
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid profile ID format" 
+      });
     }
 
-    // Check if validator can validate this profile
+    // Check if profile exists
     const profile = await ProfileModel.findById(id);
     if (!profile) {
-      return res.status(404).json({ success: false, error: "Profile not found" });
+      return res.status(404).json({ 
+        success: false, 
+        error: "Profile not found" 
+      });
     }
 
+    // Verify company match
     const canValidate = await hasMatchingCompanies(voterId, profile.userId);
     if (!canValidate) {
       return res.status(403).json({ 
@@ -890,11 +916,18 @@ export const updateAllBadgeScores = async (req, res) => {
       });
     }
 
-    const updates = { $inc: {}, $set: {}, $addToSet: {}, $pull: {} };
+    // Prepare updates
+    const updates = { 
+      $inc: {}, 
+      $set: {}, 
+      $addToSet: {}, 
+      $pull: {} 
+    };
     const errors = [];
     const modifiedFields = [];
     const skippedFields = [];
 
+    // Process each vote
     for (const [field, vote] of Object.entries(votes)) {
       if (field === 'voterId') continue;
 
@@ -906,13 +939,13 @@ export const updateAllBadgeScores = async (req, res) => {
       let scorePath, badgePath, votedByPath;
       let increment = 0;
 
+      // Check existing vote
       const hasExistingVote = checkExistingVote(profile, field, voterId);
       
       if (hasExistingVote) {
         if (vote === "no") {
           increment = -1;
         } else if (vote === "yes") {
-          // Already voted yes, no change
           skippedFields.push(field);
           continue;
         }
@@ -920,6 +953,7 @@ export const updateAllBadgeScores = async (req, res) => {
         increment = vote === "yes" ? 1 : 0;
       }
 
+      // Determine field paths
       if (field.includes('-')) {
         const [type, subField, index] = field.split('-');
         const arrayField = type === 'edu' ? 'education' : 'experience';
@@ -939,14 +973,17 @@ export const updateAllBadgeScores = async (req, res) => {
         votedByPath = `${baseField}VotedBy`;
       }
 
+      // Validate current score
       const currentScore = _.get(profile, scorePath, 0);
       if (typeof currentScore !== 'number') {
         errors.push(`Current score for ${scorePath} is not a valid number.`);
         continue;
       }
 
+      // Calculate new score
       const newScore = currentScore + increment;
 
+      // Prepare updates
       updates.$inc[scorePath] = (updates.$inc[scorePath] || 0) + increment;
       updates.$set[badgePath] = getBadgeFromScore(newScore);
       
@@ -959,6 +996,7 @@ export const updateAllBadgeScores = async (req, res) => {
       modifiedFields.push(field);
     }
 
+    // Check if any valid updates
     if (Object.keys(updates.$inc).length === 0 && 
         Object.keys(updates.$set).length === 0 && 
         Object.keys(updates.$addToSet).length === 0 &&
@@ -970,7 +1008,7 @@ export const updateAllBadgeScores = async (req, res) => {
       });
     }
 
-    // Perform the update and get the updated document
+    // Apply updates
     const updatedProfile = await ProfileModel.findByIdAndUpdate(
       id,
       updates,
@@ -995,7 +1033,6 @@ export const updateAllBadgeScores = async (req, res) => {
     });
   }
 };
-
 
 
 

@@ -19,12 +19,11 @@ import {
   updateProfile
 } from '../Controller/personalprofilecontroller.js';
 import { generateCodeFromPrompt } from '../Controller/deepcontroler.js';
+import ProfileModel from '../Model/profilesubmission.js';
 
 const userroutes = express.Router();
 
 // Custom middleware to handle multipart form data
-// Fixed multipart form parser in userroutes.js
-
 // Enhanced multipart form parser with better debugging
 const handleMultipartForm = (req, res, next) => {
   const form = new multiparty.Form();
@@ -145,17 +144,23 @@ userroutes.get('/profile/:userId', getallprofiledata);
 userroutes.post('/profile', handleMultipartForm, createProfile); 
 userroutes.put('/profile', handleMultipartForm, updateProfile); 
 userroutes.get('/profile/user/:userId', getProfileByUserId);
-userroutes.get('/profile', getPublicProfiles);
+userroutes.get('/profile', getPublicProfiles); // This now filters by company matching
 userroutes.get('/user/:userId/picture', getProfilePicture);
 userroutes.get('/profiledetail/:id', getProfileById);
 userroutes.patch('/update-badge-score/:id', updateAllBadgeScores);
 
-// Add this new route
-// Add this new route before the export
+// Company validation route - Check if user can validate a specific profile
 userroutes.get('/can-validate/:profileId', async (req, res) => {
   try {
     const { profileId } = req.params;
     const { userId } = req.query;
+
+    if (!userId) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "User ID is required" 
+      });
+    }
 
     const [validatorProfile, validateeProfile] = await Promise.all([
       ProfileModel.findOne({ userId }),
@@ -184,16 +189,93 @@ userroutes.get('/can-validate/:profileId', async (req, res) => {
     res.json({ 
       success: true, 
       canValidate: commonCompanies.length > 0,
-      commonCompanies 
+      commonCompanies,
+      validatorCompanies,
+      validateeCompanies,
+      message: commonCompanies.length > 0 ? 
+        `You can validate this profile. Shared companies: ${commonCompanies.join(', ')}` :
+        "You cannot validate this profile as you don't share any work experience companies."
     });
   } catch (error) {
+    console.error('Company validation check error:', error);
     res.status(500).json({ 
       success: false, 
-      message: "Server error" 
+      message: "Server error",
+      error: error.message 
     });
   }
 });
 
+// Get users who share companies with current user
+userroutes.get('/shared-companies/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    
+    const currentUserProfile = await ProfileModel.findOne({ userId });
+    if (!currentUserProfile) {
+      return res.status(404).json({
+        success: false,
+        message: "User profile not found"
+      });
+    }
+
+    const currentUserCompanies = currentUserProfile.experience?.map(exp => 
+      exp.company?.toLowerCase().trim()
+    ).filter(Boolean) || [];
+
+    if (currentUserCompanies.length === 0) {
+      return res.json({
+        success: true,
+        sharedUsers: [],
+        message: "No work experience companies found in your profile"
+      });
+    }
+
+    // Find all profiles with matching companies
+    const allProfiles = await ProfileModel.find({
+      userId: { $ne: userId },
+      'experience.company': { 
+        $in: currentUserCompanies.map(company => new RegExp(company, 'i'))
+      }
+    }).lean();
+
+    const sharedUsers = allProfiles.map(profile => {
+      const profileCompanies = profile.experience?.map(exp => 
+        exp.company?.toLowerCase().trim()
+      ).filter(Boolean) || [];
+
+      const commonCompanies = currentUserCompanies.filter(company => 
+        profileCompanies.includes(company)
+      );
+
+      return {
+        profileId: profile._id,
+        userId: profile.userId,
+        name: profile.name,
+        profilePicture: profile.profilePicture,
+        commonCompanies,
+        totalExperience: profile.experience?.length || 0
+      };
+    }).filter(user => user.commonCompanies.length > 0);
+
+    res.json({
+      success: true,
+      sharedUsers,
+      totalCount: sharedUsers.length,
+      currentUserCompanies
+    });
+
+  } catch (error) {
+    console.error('Shared companies fetch error:', error);
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+      error: error.message
+    });
+  }
+});
+
+// Deep search/AI route
 userroutes.post('/generate', generateCodeFromPrompt);
 
 export default userroutes;
