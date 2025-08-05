@@ -146,33 +146,51 @@ userroutes.post('/profile', handleMultipartForm, createProfile);
 userroutes.put('/profile', handleMultipartForm, updateProfile); 
 userroutes.get('/profile/user/:userId', getProfileByUserId);
 userroutes.get('/profile', getPublicProfiles);
-userroutes.get('/:userId/picture', getProfilePicture);
+userroutes.get('/user/:userId/picture', getProfilePicture);
 userroutes.get('/profiledetail/:id', getProfileById);
 userroutes.patch('/update-badge-score/:id', updateAllBadgeScores);
 
 // Add this new route
+// Add this new route before the export
 userroutes.get('/can-validate/:profileId', async (req, res) => {
   try {
     const { profileId } = req.params;
     const { userId } = req.query;
 
-    const [validator, profile] = await Promise.all([
+    const [validatorProfile, validateeProfile] = await Promise.all([
       ProfileModel.findOne({ userId }),
       ProfileModel.findById(profileId)
     ]);
 
-    if (!validator || !profile) {
-      return res.status(404).json({ success: false, message: "Profile not found" });
+    if (!validatorProfile || !validateeProfile) {
+      return res.status(404).json({ 
+        success: false, 
+        message: "Profile not found" 
+      });
     }
 
-    const validatorCompanies = validator.experience?.map(e => e.company.toLowerCase()) || [];
-    const profileCompanies = profile.experience?.map(e => e.company.toLowerCase()) || [];
+    const validatorCompanies = validatorProfile.experience?.map(e => 
+      e.company?.toLowerCase().trim()
+    ).filter(Boolean) || [];
+    
+    const validateeCompanies = validateeProfile.experience?.map(e => 
+      e.company?.toLowerCase().trim()
+    ).filter(Boolean) || [];
 
-    const canValidate = validatorCompanies.some(c => profileCompanies.includes(c));
+    const commonCompanies = validatorCompanies.filter(company => 
+      validateeCompanies.includes(company)
+    );
 
-    res.json({ success: true, canValidate });
+    res.json({ 
+      success: true, 
+      canValidate: commonCompanies.length > 0,
+      commonCompanies 
+    });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Server error" });
+    res.status(500).json({ 
+      success: false, 
+      message: "Server error" 
+    });
   }
 });
 

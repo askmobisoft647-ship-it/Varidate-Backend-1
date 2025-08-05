@@ -649,6 +649,7 @@ export const updateProfile = async (req, res) => {
 
 
 
+// Controller/personalprofilecontroller.js
 export const getPublicProfiles = async (req, res) => {
   try {
     const loggedInUserId = req.query.loggedInUserId;
@@ -660,9 +661,60 @@ export const getPublicProfiles = async (req, res) => {
       filter.userId = { $ne: new mongoose.Types.ObjectId(loggedInUserId) };
     }
    
-    const profiles = await ProfileModel.find(filter)
-      .sort({ createdAt: -1 })
+    // Get all profiles except the logged-in user
+    let profiles = await ProfileModel.find(filter)
       .lean();
+
+    // Calculate total badge score for each profile
+    profiles = profiles.map(profile => {
+      // Calculate main fields score
+      let totalScore = 0;
+      const scoreFields = [
+        'nameBadgeScore', 'fatherNameBadgeScore', 'genderBadgeScore',
+        'dobBadgeScore', 'mobileBadgeScore', 'emailBadgeScore',
+        'cityBadgeScore', 'countryBadgeScore', 'resumeBadgeScore',
+        'profilePictureBadgeScore'
+      ];
+      
+      scoreFields.forEach(field => {
+        totalScore += profile[field] || 0;
+      });
+
+      // Calculate education scores
+      profile.education?.forEach(edu => {
+        const eduScoreFields = [
+          'degreeTitleBadgeScore', 'instituteBadgeScore',
+          'startDateBadgeScore', 'endDateBadgeScore',
+          'degreeFileBadgeScore', 'websiteBadgeScore'
+        ];
+        
+        eduScoreFields.forEach(field => {
+          totalScore += edu[field] || 0;
+        });
+      });
+
+      // Calculate experience scores
+      profile.experience?.forEach(exp => {
+        const expScoreFields = [
+          'jobTitleBadgeScore', 'companyBadgeScore',
+          'startDateBadgeScore', 'endDateBadgeScore',
+          'experienceFileBadgeScore', 'websiteBadgeScore',
+          'jobFunctionsBadgeScore', 'industryBadgeScore'
+        ];
+        
+        expScoreFields.forEach(field => {
+          totalScore += exp[field] || 0;
+        });
+      });
+
+      return {
+        ...profile,
+        totalBadgeScore: totalScore
+      };
+    });
+
+    // Sort profiles by total badge score (descending)
+    profiles.sort((a, b) => b.totalBadgeScore - a.totalBadgeScore);
 
     // Get current user's companies if logged in
     let userCompanies = [];
@@ -672,7 +724,7 @@ export const getPublicProfiles = async (req, res) => {
     }
 
     // Add canValidate flag to each profile
-    const profilesWithValidationInfo = await Promise.all(profiles.map(async profile => {
+    const profilesWithValidationInfo = profiles.map(profile => {
       const profileCompanies = profile.experience?.map(exp => exp.company.toLowerCase()) || [];
       const commonCompanies = userCompanies.filter(company => 
         profileCompanies.includes(company)
@@ -682,7 +734,7 @@ export const getPublicProfiles = async (req, res) => {
         ...profile,
         canValidate: commonCompanies.length > 0
       };
-    }));
+    });
 
     console.log(`Filtering out profile for userId: ${loggedInUserId}`);
     console.log(`Found ${profiles.length} public profiles after filtering`);
@@ -722,42 +774,39 @@ export const getProfileById = async (req, res) => {
 
 
 
-export const getProfilePicture = async (req , res) => {
+export const getProfilePicture = async (req, res) => {
   try {
     const { userId } = req.params;
-
-    if (!userId) {
-      return res.status(400).json({ message: "User ID is required" });
-    }
-
-    // Find the profile but only select the profilePicture and its visibility fields
-    const profile = await ProfileModel.findOne(
-      { userId },
-      { 
-        profilePicture: 1,
-        profilePictureVisibility: 1,
-        _id: 0 // Exclude the _id field from results
-      }
-    );
-
+    
+    const profile = await ProfileModel.findOne({ userId }).select('profilePicture profilePictureVisibility');
+    
     if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
+      return res.status(404).json({
+        success: false,
+        message: 'Profile not found'
+      });
     }
 
-    // Check if the profile picture is visible
-    if (profile.profilePictureVisibility === "Hide") {
-      return res.status(403).json({ message: "Profile picture is hidden" });
+    // Check visibility
+    if (profile.profilePictureVisibility === 'Hide') {
+      return res.status(403).json({
+        success: false,
+        message: 'Profile picture is hidden'
+      });
     }
 
-    // Return the profile picture URL
     res.status(200).json({
-      profilePicture: profile.profilePicture,
+      success: true,
+      url: profile.profilePicture,
       visibility: profile.profilePictureVisibility
     });
-
   } catch (error) {
     console.error("Error fetching profile picture:", error);
-    res.status(500).json({ message: "Internal server error" });
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch profile picture",
+      error: error.message
+    });
   }
 };
 
@@ -810,7 +859,7 @@ const hasMatchingCompanies = async (validatorId, validateeId) => {
   return validatorCompanies.some(c => validateeCompanies.includes(c));
 };
 
-// Update the updateAllBadgeScores function
+
 export const updateAllBadgeScores = async (req, res) => {
   try {
     const { id } = req.params;
