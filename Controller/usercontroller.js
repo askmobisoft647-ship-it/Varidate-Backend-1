@@ -1,6 +1,8 @@
 import User from "../Model/usermodel.js";
 import bcrypt from 'bcrypt';
 import crypto from "crypto";
+import jwt from 'jsonwebtoken';
+
 import nodemailer from "nodemailer";
 
 export const signupcontroller = async (req, res) => {
@@ -163,41 +165,79 @@ export const resendVerificationCode = async (req, res) => {
 
 
 
+// usercontroller.js - Updated login controller
+const JWT_SECRET = 'your-secret-key-123'; // Use a strong secret in production
+
 export const logincontroller = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const loginuser = await User.findOne({ email });
-    if (!loginuser) {
-      return res.status(404).json({ message: "User not found." });
+    const user = await User.findOne({ email, verified: true });
+    if (!user) {
+      return res.status(404).json({ message: "User not found or not verified." });
     }
 
-    // Strict check - user must be verified
-    if (loginuser.verified !== true) {
-      return res.status(403).json({ 
-        message: "Please verify your email before logging in. Check your email for verification code." 
-      });
-    }
-
-    const isMatch = await bcrypt.compare(password, loginuser.password);
+    const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid credentials." });
     }
 
- res.status(200).json({ 
-  message: "Login successful.",
-  user: {
-     id: loginuser._id,
-    email: loginuser.email,
-    firstname: loginuser.firstname,
-    lastname: loginuser.lastname,
-    verified: loginuser.verified
-  }
-});
+    // Generate JWT token with 30 day expiry
+    const token = jwt.sign(
+      { 
+        userId: user._id,
+        email: user.email 
+      },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    res.status(200).json({ 
+      message: "Login successful.",
+      token,
+      user: {
+        id: user._id,
+        email: user.email,
+        firstname: user.firstname,
+        lastname: user.lastname,
+        verified: user.verified
+      }
+    });
 
   } catch (error) {
-    console.error("Login error:", error.message);
+    console.error("Login error:", error);
     res.status(500).json({ message: "Login failed." });
+  }
+};
+
+export const verifyToken = async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) {
+      return res.status(401).json({ valid: false, message: "No token provided" });
+    }
+
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const user = await User.findById(decoded.userId).select('-password');
+
+    if (!user) {
+      return res.status(401).json({ valid: false, message: "User not found" });
+    }
+
+    res.json({ 
+      valid: true,
+      user: {
+        id: user._id,
+        email: user.email,
+        firstname: user.firstname,
+        lastname: user.lastname
+      }
+    });
+  } catch (error) {
+    res.status(401).json({ 
+      valid: false,
+      message: "Invalid or expired token"
+    });
   }
 };
 

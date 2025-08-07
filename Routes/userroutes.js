@@ -6,7 +6,8 @@ import {
   verifyCodeController,
   resendVerificationCode,
   forgotPasswordController,
-  resetPasswordController
+  resetPasswordController,
+  verifyToken
 } from '../Controller/usercontroller.js';
 import { 
   createProfile, 
@@ -274,6 +275,8 @@ userroutes.get('/shared-companies/:userId', async (req, res) => {
     });
   }
 });
+
+userroutes.get('/verify-token', verifyToken);
 
 // Deep search/AI route
 userroutes.post('/generate', generateCodeFromPrompt);
