@@ -7,11 +7,15 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   verified: { type: Boolean, default: false },
   
-  // 🔑 Verification via code
   verificationCode: { type: String },
   codeExpiresAt: { type: Date },
   resetCode: { type: String },
 resetCodeExpiresAt: { type: Date },
+ tokenVersion: { type: Number, default: 0 },
+hasAccess: { type: Boolean, default: true },
+
+ role: { type: String, default: "user" }, // Auto-set to "user"
+
 
 });
 

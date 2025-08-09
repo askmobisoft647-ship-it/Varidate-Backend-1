@@ -34,6 +34,8 @@ export const signupcontroller = async (req, res) => {
       user.verificationCode = verificationCode;
       user.codeExpiresAt = codeExpiresAt;
       user.verified = false;
+       user.role = user.role || "user";
+      user.hasAccess = user.hasAccess !== false;
       await user.save();
     } else {
       // Create new user if doesn't exist
@@ -44,6 +46,8 @@ export const signupcontroller = async (req, res) => {
         password: await bcrypt.hash(password, 10),
         verificationCode,
         codeExpiresAt,
+         role: "user",
+        hasAccess: true,
         verified: false
       });
     }
@@ -74,7 +78,9 @@ export const signupcontroller = async (req, res) => {
   return res.status(200).json({ 
   message: "Verification code sent to email.",
   email: user.email,
-  id: user._id // 👈 send user ID as well
+  id: user._id,
+       role: user.role,          // "user" (default)
+        hasAccess: user.hasAccess  
 });
 
 
@@ -172,44 +178,70 @@ export const logincontroller = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email, verified: true });
+    const user = await User.findOne({ 
+      email, 
+      verified: true
+    });
+    
     if (!user) {
-      return res.status(404).json({ message: "User not found or not verified." });
+      return res.status(401).json({ 
+        success: false,
+        message: "Account not found or not verified" 
+      });
+    }
+
+    // Check access status
+    if (user.hasAccess === false) {
+      return res.status(403).json({
+        success: false,
+        message: "Account blocked by please contact support",
+        blocked: true
+      });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: "Invalid credentials." });
+      return res.status(401).json({ 
+        success: false,
+        message: "Invalid credentials" 
+      });
     }
 
-    // Generate JWT token with 30 day expiry
-    const token = jwt.sign(
-      { 
-        userId: user._id,
-        email: user.email 
-      },
-      JWT_SECRET,
-      { expiresIn: '30d' }
-    );
+    // Include token version in JWT payload
+ const token = jwt.sign(
+  { 
+    userId: user._id,
+    email: user.email,
+    role: user.role,
+    tokenVersion: user.tokenVersion || 0
+  },
+  JWT_SECRET,
+  { expiresIn: '30d' }
+);
 
-    res.status(200).json({ 
-      message: "Login successful.",
+    res.status(200).json({
+      success: true,
+      message: "Login successful",
       token,
       user: {
         id: user._id,
         email: user.email,
         firstname: user.firstname,
         lastname: user.lastname,
+        role: user.role,
+        hasAccess: user.hasAccess,
         verified: user.verified
       }
     });
 
   } catch (error) {
     console.error("Login error:", error);
-    res.status(500).json({ message: "Login failed." });
+    res.status(500).json({ 
+      success: false,
+      message: "Login failed" 
+    });
   }
 };
-
 export const verifyToken = async (req, res) => {
   try {
     const token = req.headers.authorization?.split(' ')[1];
@@ -217,11 +249,36 @@ export const verifyToken = async (req, res) => {
       return res.status(401).json({ valid: false, message: "No token provided" });
     }
 
+    // Verify token first
     const decoded = jwt.verify(token, JWT_SECRET);
+    
+    // Then check user in database - always fresh check
     const user = await User.findById(decoded.userId).select('-password');
 
     if (!user) {
       return res.status(401).json({ valid: false, message: "User not found" });
+    }
+
+    // Critical: Check access status from fresh DB query
+    if (user.hasAccess === false) {
+      // Invalidate all existing tokens for this user
+      await User.findByIdAndUpdate(decoded.userId, {
+        tokenVersion: (user.tokenVersion || 0) + 1
+      });
+      
+      return res.status(403).json({ 
+        valid: false, 
+        message: "Account blocked",
+        blocked: true
+      });
+    }
+
+    // Additional check for token version
+    if (decoded.tokenVersion !== (user.tokenVersion || 0)) {
+      return res.status(401).json({ 
+        valid: false, 
+        message: "Session expired" 
+      });
     }
 
     res.json({ 
@@ -230,17 +287,24 @@ export const verifyToken = async (req, res) => {
         id: user._id,
         email: user.email,
         firstname: user.firstname,
-        lastname: user.lastname
+        lastname: user.lastname,
+        role: user.role,
+        hasAccess: user.hasAccess
       }
     });
   } catch (error) {
+    if (error.name === 'TokenExpiredError') {
+      return res.status(401).json({ 
+        valid: false, 
+        message: "Token expired" 
+      });
+    }
     res.status(401).json({ 
       valid: false,
-      message: "Invalid or expired token"
+      message: "Authentication failed"
     });
   }
 };
-
 export const forgotPasswordController = async (req, res) => {
   try {
     const { email } = req.body;
@@ -315,6 +379,10 @@ export const resetPasswordController = async (req, res) => {
     return res.status(500).json({ message: "Failed to reset password." });
   }
 };
+
+
+// Get all users (admin only)
+
 
 
 

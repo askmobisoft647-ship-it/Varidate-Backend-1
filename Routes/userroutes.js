@@ -7,7 +7,8 @@ import {
   resendVerificationCode,
   forgotPasswordController,
   resetPasswordController,
-  verifyToken
+  verifyToken,
+
 } from '../Controller/usercontroller.js';
 import { 
   createProfile, 
@@ -21,6 +22,7 @@ import {
 } from '../Controller/personalprofilecontroller.js';
 import { generateCodeFromPrompt } from '../Controller/deepcontroler.js';
 import ProfileModel from '../Model/profilesubmission.js';
+import {  getAllUsersAdmin,  getUserDetailsAdmin,  updateProfileAccess, updateUserAccess } from '../Controller/admincontroller.js';
 
 const userroutes = express.Router();
 
@@ -280,5 +282,11 @@ userroutes.get('/verify-token', verifyToken);
 
 // Deep search/AI route
 userroutes.post('/generate', generateCodeFromPrompt);
+
+
+// Add these routes
+userroutes.get('/admin/users', getAllUsersAdmin);
+userroutes.get('/admin/users/:id', getUserDetailsAdmin);
+userroutes.patch('/admin/users/:id/access', updateUserAccess);
 
 export default userroutes;

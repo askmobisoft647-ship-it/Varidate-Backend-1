@@ -11,6 +11,8 @@ const ProfessionalProfileSchema = new Schema({
     unique: true,
     index: true,
   },
+hasAccess: { type: Boolean, default: true } ,
+
   // Personal Info
   name: { type: String, required: true },
   nameVisibility: { type: String, enum: visibilityEnum,  required: true ,default: "Public" },
