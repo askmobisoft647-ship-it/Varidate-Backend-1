@@ -846,41 +846,32 @@ const checkExistingVote = (profile, fieldPath, voterId) => {
   return votedBy && votedBy.map(String).includes(voterId);
 };
 
-const hasMatchingField = (validatorProfile, validateeProfile, fieldPath) => {
+const hasMatchingCompanies = async (validatorId, validateeId) => {
   try {
-    // Handle nested fields (education/experience)
-    if (fieldPath.includes('-')) {
-      const [type, field, index] = fieldPath.split('-');
-      const arrayField = type === 'edu' ? 'education' : 'experience';
-      
-      // Get validator's field value
-      const validatorValue = validatorProfile[arrayField]?.[index]?.[field];
-      const validateeValue = validateeProfile[arrayField]?.[index]?.[field];
-      
-      // For arrays (like jobFunctions), check if any value matches
-      if (Array.isArray(validatorValue)) {
-        return validatorValue.some(val => 
-          validateeValue?.includes(val)
-        );
-      }
-      
-      // For strings, check direct match (case insensitive)
-      if (validatorValue && validateeValue) {
-        return validatorValue.toString().toLowerCase() === validateeValue.toString().toLowerCase();
-      }
-      return false;
-    }
+    const [validatorProfile, validateeProfile] = await Promise.all([
+      ProfileModel.findOne({ userId: validatorId }),
+      ProfileModel.findOne({ userId: validateeId })
+    ]);
     
-    // Handle top-level fields
-    if (validatorProfile[field] && validateeProfile[field]) {
-      return validatorProfile[field].toString().toLowerCase() === validateeProfile[field].toString().toLowerCase();
-    }
-    return false;
+    if (!validatorProfile || !validateeProfile) return false;
+    
+    const validatorCompanies = validatorProfile.experience?.map(exp => 
+      exp.company?.toLowerCase().trim()
+    ).filter(Boolean) || [];
+    
+    const validateeCompanies = validateeProfile.experience?.map(exp => 
+      exp.company?.toLowerCase().trim()
+    ).filter(Boolean) || [];
+    
+    return validatorCompanies.some(company => 
+      validateeCompanies.includes(company)
+    );
   } catch (error) {
-    console.error('Error checking matching field:', error);
+    console.error('Company matching error:', error);
     return false;
   }
 };
+
 
 export const updateAllBadgeScores = async (req, res) => {
   try {
@@ -916,14 +907,8 @@ export const updateAllBadgeScores = async (req, res) => {
       });
     }
 
-    // Get validator's profile
-    const validatorProfile = await ProfileModel.findOne({ userId: voterId });
-    if (!validatorProfile) {
-      return res.status(404).json({ 
-        success: false, 
-        error: "Validator profile not found" 
-      });
-    }
+    // Verify company match
+ 
 
     // Prepare updates
     const updates = { 
@@ -935,7 +920,6 @@ export const updateAllBadgeScores = async (req, res) => {
     const errors = [];
     const modifiedFields = [];
     const skippedFields = [];
-    const validationDetails = {};
 
     // Process each vote
     for (const [field, vote] of Object.entries(votes)) {
@@ -943,13 +927,6 @@ export const updateAllBadgeScores = async (req, res) => {
 
       if (vote !== "yes" && vote !== "no") {
         errors.push(`Invalid vote value for ${field}. Must be 'yes' or 'no'.`);
-        continue;
-      }
-
-      // Check if validator has matching field
-      const canValidateField = hasMatchingField(validatorProfile, profile, field);
-      if (!canValidateField) {
-        errors.push(`Cannot validate ${field} - no matching data in your profile`);
         continue;
       }
 
@@ -1011,13 +988,6 @@ export const updateAllBadgeScores = async (req, res) => {
       }
 
       modifiedFields.push(field);
-      validationDetails[field] = {
-        canValidate: true,
-        validatorValue: _.get(validatorProfile, field.includes('-') ? 
-          field.replace('-', '.') : field),
-        validateeValue: _.get(profile, field.includes('-') ? 
-          field.replace('-', '.') : field)
-      };
     }
 
     // Check if any valid updates
@@ -1045,7 +1015,6 @@ export const updateAllBadgeScores = async (req, res) => {
       data: updatedProfile,
       modifiedFields,
       skippedFields,
-      validationDetails,
       errors: errors.length > 0 ? errors : undefined
     });
 
@@ -1058,7 +1027,6 @@ export const updateAllBadgeScores = async (req, res) => {
     });
   }
 };
-
 
 
 

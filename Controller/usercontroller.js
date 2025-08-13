@@ -4,6 +4,7 @@ import crypto from "crypto";
 import jwt from 'jsonwebtoken';
 
 import nodemailer from "nodemailer";
+import ProfileModel from "../Model/profilesubmission.js";
 
 export const signupcontroller = async (req, res) => {
   try {
@@ -190,7 +191,6 @@ export const logincontroller = async (req, res) => {
       });
     }
 
-    // Check access status
     if (user.hasAccess === false) {
       return res.status(403).json({
         success: false,
@@ -207,17 +207,19 @@ export const logincontroller = async (req, res) => {
       });
     }
 
-    // Include token version in JWT payload
- const token = jwt.sign(
-  { 
-    userId: user._id,
-    email: user.email,
-    role: user.role,
-    tokenVersion: user.tokenVersion || 0
-  },
-  JWT_SECRET,
-  { expiresIn: '30d' }
-);
+    // Get user's profile data for validation matching
+    const profile = await ProfileModel.findOne({ userId: user._id });
+
+    const token = jwt.sign(
+      { 
+        userId: user._id,
+        email: user.email,
+        role: user.role,
+        tokenVersion: user.tokenVersion || 0
+      },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
 
     res.status(200).json({
       success: true,
@@ -230,7 +232,19 @@ export const logincontroller = async (req, res) => {
         lastname: user.lastname,
         role: user.role,
         hasAccess: user.hasAccess,
-        verified: user.verified
+        verified: user.verified,
+        // Include profile data for validation matching
+        profileData: profile ? {
+          education: profile.education?.map(edu => ({
+            degreeTitle: edu.degreeTitle,
+            institute: edu.institute
+          })) || [],
+          experience: profile.experience?.map(exp => ({
+            company: exp.company,
+            industry: exp.industry,
+            jobTitle: exp.jobTitle
+          })) || []
+        } : null
       }
     });
 
