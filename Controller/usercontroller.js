@@ -207,7 +207,7 @@ export const logincontroller = async (req, res) => {
       });
     }
 
-    // Get user's profile data for validation matching
+    // Get user's profile data
     const profile = await ProfileModel.findOne({ userId: user._id });
 
     const token = jwt.sign(
@@ -221,31 +221,90 @@ export const logincontroller = async (req, res) => {
       { expiresIn: '30d' }
     );
 
+    // Store user data in localStorage
+// In both logincontroller and verifyToken, update the profile data mapping:
+
+const userData = {
+  id: user._id,
+  email: user.email,
+  firstname: user.firstname,
+  lastname: user.lastname,
+  role: user.role,
+  hasAccess: user.hasAccess,
+  verified: user.verified,
+  profileData: profile ? {
+    education: profile.education?.map(edu => ({
+      degreeTitle: edu.degreeTitle,
+      degreeTitleVisibility: edu.degreeTitleVisibility,
+      degreeTitleBadge: edu.degreeTitleBadge,
+      degreeTitleBadgeScore: edu.degreeTitleBadgeScore,
+      institute: edu.institute,
+      instituteVisibility: edu.instituteVisibility,
+      instituteBadge: edu.instituteBadge,
+      instituteBadgeScore: edu.instituteBadgeScore,
+      startDate: edu.startDate,
+      startDateVisibility: edu.startDateVisibility,
+      startDateBadge: edu.startDateBadge,
+      startDateBadgeScore: edu.startDateBadgeScore,
+      endDate: edu.endDate,
+      endDateVisibility: edu.endDateVisibility,
+      endDateBadge: edu.endDateBadge,
+      endDateBadgeScore: edu.endDateBadgeScore,
+      verificationLevel: edu.verificationLevel,
+      degreeFile: edu.degreeFile,
+      degreeFileVisibility: edu.degreeFileVisibility,
+      degreeFileBadge: edu.degreeFileBadge,
+      degreeFileBadgeScore: edu.degreeFileBadgeScore,
+      website: edu.website,
+      websiteVisibility: edu.websiteVisibility,
+      websiteBadge: edu.websiteBadge,
+      websiteBadgeScore: edu.websiteBadgeScore,
+      updatedBy: edu.updatedBy
+    })) || [],
+    experience: profile.experience?.map(exp => ({
+      jobTitle: exp.jobTitle,
+      jobTitleVisibility: exp.jobTitleVisibility,
+      jobTitleBadge: exp.jobTitleBadge,
+      jobTitleBadgeScore: exp.jobTitleBadgeScore,
+      company: exp.company,
+      companyVisibility: exp.companyVisibility,
+      companyBadge: exp.companyBadge,
+      companyBadgeScore: exp.companyBadgeScore,
+      startDate: exp.startDate,
+      startDateVisibility: exp.startDateVisibility,
+      startDateBadge: exp.startDateBadge,
+      startDateBadgeScore: exp.startDateBadgeScore,
+      endDate: exp.endDate,
+      endDateVisibility: exp.endDateVisibility,
+      endDateBadge: exp.endDateBadge,
+      endDateBadgeScore: exp.endDateBadgeScore,
+      verificationLevel: exp.verificationLevel,
+      experienceFile: exp.experienceFile,
+      experienceFileVisibility: exp.experienceFileVisibility,
+      experienceFileBadge: exp.experienceFileBadge,
+      experienceFileBadgeScore: exp.experienceFileBadgeScore,
+      jobFunctions: exp.jobFunctions,
+      jobFunctionsVisibility: exp.jobFunctionsVisibility,
+      jobFunctionsBadge: exp.jobFunctionsBadge,
+      jobFunctionsBadgeScore: exp.jobFunctionsBadgeScore,
+      industry: exp.industry,
+      industryVisibility: exp.industryVisibility,
+      industryBadge: exp.industryBadge,
+      industryBadgeScore: exp.industryBadgeScore,
+      website: exp.website,
+      websiteVisibility: exp.websiteVisibility,
+      websiteBadge: exp.websiteBadge,
+      websiteBadgeScore: exp.websiteBadgeScore,
+      updatedBy: exp.updatedBy
+    })) || []
+  } : null
+};
+
     res.status(200).json({
       success: true,
       message: "Login successful",
       token,
-      user: {
-        id: user._id,
-        email: user.email,
-        firstname: user.firstname,
-        lastname: user.lastname,
-        role: user.role,
-        hasAccess: user.hasAccess,
-        verified: user.verified,
-        // Include profile data for validation matching
-        profileData: profile ? {
-          education: profile.education?.map(edu => ({
-            degreeTitle: edu.degreeTitle,
-            institute: edu.institute
-          })) || [],
-          experience: profile.experience?.map(exp => ({
-            company: exp.company,
-            industry: exp.industry,
-            jobTitle: exp.jobTitle
-          })) || []
-        } : null
-      }
+      user: userData
     });
 
   } catch (error) {
@@ -263,19 +322,14 @@ export const verifyToken = async (req, res) => {
       return res.status(401).json({ valid: false, message: "No token provided" });
     }
 
-    // Verify token first
     const decoded = jwt.verify(token, JWT_SECRET);
-    
-    // Then check user in database - always fresh check
     const user = await User.findById(decoded.userId).select('-password');
 
     if (!user) {
       return res.status(401).json({ valid: false, message: "User not found" });
     }
 
-    // Critical: Check access status from fresh DB query
     if (user.hasAccess === false) {
-      // Invalidate all existing tokens for this user
       await User.findByIdAndUpdate(decoded.userId, {
         tokenVersion: (user.tokenVersion || 0) + 1
       });
@@ -287,13 +341,15 @@ export const verifyToken = async (req, res) => {
       });
     }
 
-    // Additional check for token version
     if (decoded.tokenVersion !== (user.tokenVersion || 0)) {
       return res.status(401).json({ 
         valid: false, 
         message: "Session expired" 
       });
     }
+
+    // Get profile data
+    const profile = await ProfileModel.findOne({ userId: user._id });
 
     res.json({ 
       valid: true,
@@ -303,7 +359,32 @@ export const verifyToken = async (req, res) => {
         firstname: user.firstname,
         lastname: user.lastname,
         role: user.role,
-        hasAccess: user.hasAccess
+        hasAccess: user.hasAccess,
+        verified: user.verified,
+        profileData: profile ? {
+          // Only education and experience fields (simplified)
+          education: profile.education?.map(edu => ({
+            degreeTitle: edu.degreeTitle,
+            institute: edu.institute,
+            startDate: edu.startDate,
+            endDate: edu.endDate,
+            verificationLevel: edu.verificationLevel,
+            degreeFile: edu.degreeFile,
+            website: edu.website
+          })) || [],
+          
+          experience: profile.experience?.map(exp => ({
+            jobTitle: exp.jobTitle,
+            company: exp.company,
+            startDate: exp.startDate,
+            endDate: exp.endDate,
+            verificationLevel: exp.verificationLevel,
+            experienceFile: exp.experienceFile,
+            jobFunctions: exp.jobFunctions,
+            industry: exp.industry,
+            website: exp.website
+          })) || []
+        } : null
       }
     });
   } catch (error) {
