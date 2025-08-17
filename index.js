@@ -1,12 +1,14 @@
-import express, { json } from 'express'
+import express from 'express'
 import dotenv from 'dotenv'
 import cors from 'cors'
-import { dbconnection } from './Connection/dbconnection.js';
-import userroutes from './Routes/userroutes.js';
-const app = express()
-const port = 3000
+import { dbconnection } from './Connection/dbconnection.js'
+import userroutes from './Routes/userroutes.js'
+
 dotenv.config();
 dbconnection();
+
+const app = express();
+const port = process.env.PORT || 3000;
 
 const allowedOrigins = [
   'http://localhost:5173',
@@ -27,20 +29,23 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(new Error('Not allowed by CORS'));
+      console.error("Blocked by CORS:", origin);
+      callback(new Error("Not allowed by CORS"));
     }
   },
-  credentials: true
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-
-
+// handle OPTIONS preflight for all routes
+app.options('*', cors());
 
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100mb' }));
-app.use('/api', userroutes)
+
+app.use('/api', userroutes);
 
 app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`)
-})
-
+  console.log(`✅ Server listening on port ${port}`);
+});
