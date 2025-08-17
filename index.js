@@ -1,65 +1,61 @@
-import express from "express";
-import dotenv from "dotenv";
-import cors from "cors";
-import helmet from "helmet";  // ✅ good for security headers
-import { dbconnection } from "./Connection/dbconnection.js";
-import userroutes from "./Routes/userroutes.js";
+import express from 'express'
+import dotenv from 'dotenv'
+import cors from 'cors'
+import { dbconnection } from './Connection/dbconnection.js';
+import userroutes from './Routes/userroutes.js';
 
-dotenv.config();
-
-const app = express();
+const app = express()
 const port = process.env.PORT || 3000;
-
-// ✅ Connect DB
+dotenv.config();
 dbconnection();
 
-// ✅ Allowed Origins
 const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "https://app.veridate.live"  // your deployed frontend
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:5175',
+  'https://varidate.veridate.live',
+  'https://veridate.live',
+  'https://app.veridate.live'
 ];
 
-// ✅ CORS Middleware
+// Custom CORS + preflight handler
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (allowedOrigins.includes(origin)) {
+    res.header("Access-Control-Allow-Origin", origin);
+  }
+  res.header("Access-Control-Allow-Credentials", "true");
+  res.header("Access-Control-Allow-Methods", "GET,PUT,POST,DELETE,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200); // End preflight early
+  }
+  next();
+});
+
+// Debug log
+app.use((req, res, next) => {
+  console.log("Request origin:", req.headers.origin);
+  next();
+});
+
+// Regular CORS middleware
 app.use(cors({
   origin: function (origin, callback) {
-    // allow requests with no origin (Postman, curl, mobile apps)
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
     } else {
-      console.warn(`❌ CORS blocked request from: ${origin}`);
-      return callback(new Error("Not allowed by CORS"));
+      callback(new Error('Not allowed by CORS'));
     }
   },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  credentials: true
 }));
 
-// ✅ Security Headers
-app.use(helmet());
+app.use(express.json({ limit: '100mb' }));
+app.use(express.urlencoded({ extended: true, limit: '100mb' }));
+app.use('/api', userroutes);
 
-// ✅ Body Parser
-app.use(express.json());
-
-// ✅ Routes
-app.use("/api", userroutes);
-
-// ✅ Health Check
-app.get("/", (req, res) => {
-  res.send("🚀 Backend is running...");
-});
-
-// ✅ Preflight Handling
-app.options("*", cors());
-
-// ✅ Global Error Handler
-app.use((err, req, res, next) => {
-  console.error("❌ Error:", err.message);
-  res.status(500).json({ success: false, message: err.message });
-});
-
-// ✅ Start Server
 app.listen(port, () => {
-  console.log(`🚀 Server running on port ${port}`);
+  console.log(`Backend running on port ${port}`)
 });
