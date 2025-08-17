@@ -1,8 +1,9 @@
-import express, { json } from 'express'
+import express from 'express'
 import dotenv from 'dotenv'
 import cors from 'cors'
 import { dbconnection } from './Connection/dbconnection.js';
 import userroutes from './Routes/userroutes.js';
+
 const app = express()
 const port = process.env.PORT || 3000;
 dotenv.config();
@@ -17,11 +18,29 @@ const allowedOrigins = [
   'https://app.veridate.live'
 ];
 
+// Custom CORS + preflight handler
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (allowedOrigins.includes(origin)) {
+    res.header("Access-Control-Allow-Origin", origin);
+  }
+  res.header("Access-Control-Allow-Credentials", "true");
+  res.header("Access-Control-Allow-Methods", "GET,PUT,POST,DELETE,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200); // End preflight early
+  }
+  next();
+});
+
+// Debug log
 app.use((req, res, next) => {
   console.log("Request origin:", req.headers.origin);
   next();
 });
 
+// Regular CORS middleware
 app.use(cors({
   origin: function (origin, callback) {
     if (!origin || allowedOrigins.includes(origin)) {
@@ -33,14 +52,10 @@ app.use(cors({
   credentials: true
 }));
 
-
-
-
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100mb' }));
-app.use('/api', userroutes)
+app.use('/api', userroutes);
 
 app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`)
-})
-
+  console.log(`Backend running on port ${port}`)
+});
