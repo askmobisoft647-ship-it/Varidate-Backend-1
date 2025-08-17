@@ -15,7 +15,8 @@ const allowedOrigins = [
   'http://localhost:5175',
   'https://varidate.veridate.live',
   'https://veridate.live',
-  'https://app.veridate.live'
+  'https://app.veridate.live',
+  'https://www.app.veridate.live'   // add this just in case
 ];
 
 // Custom CORS + preflight handler
