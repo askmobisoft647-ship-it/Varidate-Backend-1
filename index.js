@@ -23,15 +23,10 @@ app.use((req, res, next) => {
 });
 
 app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
+  origin: true,   // will echo back the request origin
   credentials: true
 }));
+
 
 
 
@@ -43,4 +38,5 @@ app.use('/api', userroutes)
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`)
 })
+
 
