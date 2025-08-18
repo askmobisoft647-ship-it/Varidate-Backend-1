@@ -8,7 +8,14 @@ const port = 3000
 dotenv.config();
 dbconnection();
 
-
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:5175',
+  'https://varidate.veridate.live',
+  'https://veridate.live',
+  'https://app.veridate.live'
+];
 
 app.use((req, res, next) => {
   console.log("Request origin:", req.headers.origin);
@@ -16,23 +23,15 @@ app.use((req, res, next) => {
 });
 
 app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:5175",
-    "https://varidate.veridate.live",
-    "https://veridate.live",
-    "https://app.veridate.live"
-  ],
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"]
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true
 }));
-
-app.options('*', cors());
-
-
-
 
 
 
