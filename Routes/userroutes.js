@@ -26,8 +26,7 @@ import {  getAllUsersAdmin,  getUserDetailsAdmin,  updateProfileAccess, updateUs
 
 const userroutes = express.Router();
 
-// Custom middleware to handle multipart form data
-// Enhanced multipart form parser with better debugging
+
 const handleMultipartForm = (req, res, next) => {
   const form = new multiparty.Form();
   
@@ -134,7 +133,7 @@ const handleMultipartForm = (req, res, next) => {
 userroutes.use(express.json());
 userroutes.use(express.urlencoded({ extended: true }));
 
-// Auth routes
+
 userroutes.post('/post', signupcontroller);
 userroutes.post('/login', logincontroller);
 userroutes.post('/verify-code', verifyCodeController);
