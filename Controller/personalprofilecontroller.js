@@ -113,17 +113,17 @@ export const createProfile = async (req, res) => {
 
       education.push({
         degreeTitle: edu.degreeTitle,
-        degreeTitleVisibility: edu.degreeTitleVisibility ,
+        degreeTitleVisibility: edu.degreeTitleVisibility || 'Public',
         institute: edu.institute,
-        instituteVisibility: edu.instituteVisibility , 
+        instituteVisibility: edu.instituteVisibility || 'Public',
         website: edu.website || '',
-        websiteVisibility: edu.websiteVisibility , 
+        websiteVisibility: edu.websiteVisibility || 'Public',
         startDate: new Date(edu.startDate),
-        startDateVisibility: edu.startDateVisibility ,
+        startDateVisibility: edu.startDateVisibility || 'Public',
         endDate: edu.endDate ? new Date(edu.endDate) : null,
-        endDateVisibility: edu.endDateVisibility , 
+        endDateVisibility: edu.endDateVisibility || 'Public',
         degreeFile,
-        degreeFileVisibility: edu.degreeFileVisibility , 
+        degreeFileVisibility: edu.degreeFileVisibility || 'Public',
         verificationLevel: "Silver",
         degreeTitleBadge: "Black",
         degreeTitleBadgeScore: 0,
@@ -194,21 +194,21 @@ export const createProfile = async (req, res) => {
 
       experience.push({
         jobTitle: exp.jobTitle,
-        jobTitleVisibility: exp.jobTitleVisibility , // Changed to Hide
+        jobTitleVisibility: exp.jobTitleVisibility || 'Public',
         company: exp.company,
-        companyVisibility: exp.companyVisibility , // Changed to Hide
+        companyVisibility: exp.companyVisibility || 'Public',
         website: exp.website || '',
-        websiteVisibility: exp.websiteVisibility , // Changed to Hide
+        websiteVisibility: exp.websiteVisibility || 'Public',
         startDate: new Date(exp.startDate),
-        startDateVisibility: exp.startDateVisibility , // Changed to Hide
+        startDateVisibility: exp.startDateVisibility || 'Public',
         endDate: exp.endDate ? new Date(exp.endDate) : null,
-        endDateVisibility: exp.endDateVisibility , // Changed to Hide
+        endDateVisibility: exp.endDateVisibility || 'Public',
         jobFunctions,
-        jobFunctionsVisibility: exp.jobFunctionsVisibility , // Changed to Hide
+        jobFunctionsVisibility: exp.jobFunctionsVisibility || 'Public',
         industry: exp.industry,
-        industryVisibility: exp.industryVisibility , // Changed to Hide
+        industryVisibility: exp.industryVisibility || 'Public',
         experienceFile,
-        experienceFileVisibility: exp.experienceFileVisibility , // Changed to Hide
+        experienceFileVisibility: exp.experienceFileVisibility || 'Public',
         verificationLevel: "Silver",
         jobTitleBadge: "Black",
         jobTitleBadgeScore: 0,
@@ -233,19 +233,19 @@ export const createProfile = async (req, res) => {
     const profileData = {
       userId: req.body.userId,
       name: req.body.name,
-      nameVisibility: req.body.nameVisibility , // Changed to Hide
+      nameVisibility: req.body.nameVisibility || 'Public',
       nameBadge: "Black",
       nameBadgeScore: 0,
       fatherName: req.body.fatherName,
-      fatherNameVisibility: req.body.fatherNameVisibility , // Changed to Hide
+      fatherNameVisibility: req.body.fatherNameVisibility || 'Public',
       fatherNameBadge: "Black",
       fatherNameBadgeScore: 0,
       gender: req.body.gender,
-      genderVisibility: req.body.genderVisibility , // Changed to Hide
+      genderVisibility: req.body.genderVisibility || 'Public',
       genderBadge: "Black",
       genderBadgeScore: 0,
       dob: new Date(req.body.dob),
-      dobVisibility: req.body.dobVisibility , // Changed to Hide
+      dobVisibility: req.body.dobVisibility || 'Public',
       dobBadge: "Black",
       dobBadgeScore: 0,
       cnic: req.body.cnic,
@@ -253,51 +253,51 @@ export const createProfile = async (req, res) => {
       cnicBadge: "Black",
       cnicBadgeScore: 0,
       profilePicture,
-      profilePictureVisibility: req.body.profilePictureVisibility , // Changed to Hide
+      profilePictureVisibility: req.body.profilePictureVisibility || 'Public',
       profilePictureBadge: "Black",
       profilePictureBadgeScore: 0,
       mobile: req.body.mobile,
-      mobileVisibility: req.body.mobileVisibility , // Changed to Hide
+      mobileVisibility: req.body.mobileVisibility || 'Public',
       mobileBadge: "Black",
       mobileBadgeScore: 0,
       email: req.body.email,
-      emailVisibility: req.body.emailVisibility , // Changed to Hide
+      emailVisibility: req.body.emailVisibility || 'Public',
       emailBadge: "Black",
       emailBadgeScore: 0,
       address: req.body.address || '',
-      addressVisibility: req.body.addressVisibility , // Changed to Hide
+      addressVisibility: req.body.addressVisibility || 'Public',
       addressBadge: "Black",
       addressBadgeScore: 0,
       city: req.body.city,
-      cityVisibility: req.body.cityVisibility , // Changed to Hide
+      cityVisibility: req.body.cityVisibility || 'Public',
       cityBadge: "Black",
       cityBadgeScore: 0,
       country: req.body.country,
-      countryVisibility: req.body.countryVisibility , // Changed to Hide
+      countryVisibility: req.body.countryVisibility || 'Public',
       countryBadge: "Black",
       countryBadgeScore: 0,
       nationality: req.body.nationality,
-      nationalityVisibility: req.body.nationalityVisibility , // Changed to Hide
+      nationalityVisibility: req.body.nationalityVisibility || 'Public',
       nationalityBadge: "Black",
       nationalityBadgeScore: 0,
       residentStatus: req.body.residentStatus,
-      residentStatusVisibility: req.body.residentStatusVisibility , // Changed to Hide
+      residentStatusVisibility: req.body.residentStatusVisibility || 'Public',
       residentStatusBadge: "Black",
       residentStatusBadgeScore: 0,
       maritalStatus: req.body.maritalStatus,
-      maritalStatusVisibility: req.body.maritalStatusVisibility , // Changed to Hide
+      maritalStatusVisibility: req.body.maritalStatusVisibility || 'Public',
       maritalStatusBadge: "Black",
       maritalStatusBadgeScore: 0,
       shiftPreferences,
-      shiftPreferencesVisibility: req.body.shiftPreferencesVisibility , // Changed to Hide
+      shiftPreferencesVisibility: req.body.shiftPreferencesVisibility || 'Public',
       shiftPreferencesBadge: "Black",
       shiftPreferencesBadgeScore: 0,
       workAuthorization,
-      workAuthorizationVisibility: req.body.workAuthorizationVisibility , // Changed to Hide
+      workAuthorizationVisibility: req.body.workAuthorizationVisibility || 'Public',
       workAuthorizationBadge: "Black",
       workAuthorizationBadgeScore: 0,
       resume,
-      resumeVisibility: req.body.resumeVisibility , // Changed to Hide
+      resumeVisibility: req.body.resumeVisibility || 'Public',
       resumeBadge: "Black",
       resumeBadgeScore: 0,
       education,
@@ -305,17 +305,6 @@ export const createProfile = async (req, res) => {
       createdAt: new Date(),
       updatedAt: new Date()
     };
-
-    // Debug: Log the profileData to verify visibility values
-    console.log('Profile data visibility check:', {
-      nameVisibility: profileData.nameVisibility,
-      mobileVisibility: profileData.mobileVisibility,
-      emailVisibility: profileData.emailVisibility,
-      cityVisibility: profileData.cityVisibility,
-      countryVisibility: profileData.countryVisibility,
-      profilePictureVisibility: profileData.profilePictureVisibility,
-      resumeVisibility: profileData.resumeVisibility
-    });
 
     // Create or update profile
     let profile;
@@ -367,6 +356,8 @@ export const createProfile = async (req, res) => {
 };
 
 // Get profile by user ID
+
+
 
 
 export const getProfileByUserId = async (req, res) => {
@@ -644,6 +635,7 @@ export const updateProfile = async (req, res) => {
   }
 };
 
+// Controller/personalprofilecontroller.js
 
 
 
