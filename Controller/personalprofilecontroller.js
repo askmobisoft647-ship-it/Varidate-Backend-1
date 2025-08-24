@@ -5,8 +5,6 @@ import _ from "lodash";
 import fs from 'fs';
 import path from 'path';
 
-
-
 export const createProfile = async (req, res) => {
   try {
     console.log('Received files:', req.files);
@@ -113,17 +111,17 @@ export const createProfile = async (req, res) => {
 
       education.push({
         degreeTitle: edu.degreeTitle,
-        degreeTitleVisibility: edu.degreeTitleVisibility || 'Public',
+        degreeTitleVisibility: edu.degreeTitleVisibility,
         institute: edu.institute,
-        instituteVisibility: edu.instituteVisibility || 'Public',
+        instituteVisibility: edu.instituteVisibility, 
         website: edu.website || '',
-        websiteVisibility: edu.websiteVisibility || 'Public',
+        websiteVisibility: edu.websiteVisibility, 
         startDate: new Date(edu.startDate),
-        startDateVisibility: edu.startDateVisibility || 'Public',
+        startDateVisibility: edu.startDateVisibility,
         endDate: edu.endDate ? new Date(edu.endDate) : null,
-        endDateVisibility: edu.endDateVisibility || 'Public',
+        endDateVisibility: edu.endDateVisibility, 
         degreeFile,
-        degreeFileVisibility: edu.degreeFileVisibility || 'Public',
+        degreeFileVisibility: edu.degreeFileVisibility, 
         verificationLevel: "Silver",
         degreeTitleBadge: "Black",
         degreeTitleBadgeScore: 0,
@@ -136,7 +134,11 @@ export const createProfile = async (req, res) => {
         degreeFileBadge: "Black",
         degreeFileBadgeScore: 0,
         websiteBadge: "Black",
-        websiteBadgeScore: 0
+        websiteBadgeScore: 0,
+        isSubmitted: true,
+        degreeTitleLocked: true,
+        instituteLocked: true,
+        startDateLocked: true
       });
     }
 
@@ -194,21 +196,21 @@ export const createProfile = async (req, res) => {
 
       experience.push({
         jobTitle: exp.jobTitle,
-        jobTitleVisibility: exp.jobTitleVisibility || 'Public',
+        jobTitleVisibility: exp.jobTitleVisibility,
         company: exp.company,
-        companyVisibility: exp.companyVisibility || 'Public',
+        companyVisibility: exp.companyVisibility,
         website: exp.website || '',
-        websiteVisibility: exp.websiteVisibility || 'Public',
+        websiteVisibility: exp.websiteVisibility,
         startDate: new Date(exp.startDate),
-        startDateVisibility: exp.startDateVisibility || 'Public',
+        startDateVisibility: exp.startDateVisibility,
         endDate: exp.endDate ? new Date(exp.endDate) : null,
-        endDateVisibility: exp.endDateVisibility || 'Public',
+        endDateVisibility: exp.endDateVisibility,
         jobFunctions,
-        jobFunctionsVisibility: exp.jobFunctionsVisibility || 'Public',
+        jobFunctionsVisibility: exp.jobFunctionsVisibility,
         industry: exp.industry,
-        industryVisibility: exp.industryVisibility || 'Public',
+        industryVisibility: exp.industryVisibility,
         experienceFile,
-        experienceFileVisibility: exp.experienceFileVisibility || 'Public',
+        experienceFileVisibility: exp.experienceFileVisibility,
         verificationLevel: "Silver",
         jobTitleBadge: "Black",
         jobTitleBadgeScore: 0,
@@ -225,7 +227,11 @@ export const createProfile = async (req, res) => {
         websiteBadge: "Black",
         websiteBadgeScore: 0,
         experienceFileBadge: "Black",
-        experienceFileBadgeScore: 0
+        experienceFileBadgeScore: 0,
+        isSubmitted: true,
+        jobTitleLocked: true,
+        companyLocked: true,
+        startDateLocked: true
       });
     }
 
@@ -233,19 +239,19 @@ export const createProfile = async (req, res) => {
     const profileData = {
       userId: req.body.userId,
       name: req.body.name,
-      nameVisibility: req.body.nameVisibility || 'Public',
+      nameVisibility: req.body.nameVisibility,
       nameBadge: "Black",
       nameBadgeScore: 0,
       fatherName: req.body.fatherName,
-      fatherNameVisibility: req.body.fatherNameVisibility || 'Public',
+      fatherNameVisibility: req.body.fatherNameVisibility,
       fatherNameBadge: "Black",
       fatherNameBadgeScore: 0,
       gender: req.body.gender,
-      genderVisibility: req.body.genderVisibility || 'Public',
+      genderVisibility: req.body.genderVisibility,
       genderBadge: "Black",
       genderBadgeScore: 0,
       dob: new Date(req.body.dob),
-      dobVisibility: req.body.dobVisibility || 'Public',
+      dobVisibility: req.body.dobVisibility,
       dobBadge: "Black",
       dobBadgeScore: 0,
       cnic: req.body.cnic,
@@ -253,51 +259,51 @@ export const createProfile = async (req, res) => {
       cnicBadge: "Black",
       cnicBadgeScore: 0,
       profilePicture,
-      profilePictureVisibility: req.body.profilePictureVisibility || 'Public',
+      profilePictureVisibility: req.body.profilePictureVisibility,
       profilePictureBadge: "Black",
       profilePictureBadgeScore: 0,
       mobile: req.body.mobile,
-      mobileVisibility: req.body.mobileVisibility || 'Public',
+      mobileVisibility: req.body.mobileVisibility,
       mobileBadge: "Black",
       mobileBadgeScore: 0,
       email: req.body.email,
-      emailVisibility: req.body.emailVisibility || 'Public',
+      emailVisibility: req.body.emailVisibility,
       emailBadge: "Black",
       emailBadgeScore: 0,
       address: req.body.address || '',
-      addressVisibility: req.body.addressVisibility || 'Public',
+      addressVisibility: req.body.addressVisibility,
       addressBadge: "Black",
       addressBadgeScore: 0,
       city: req.body.city,
-      cityVisibility: req.body.cityVisibility || 'Public',
+      cityVisibility: req.body.cityVisibility,
       cityBadge: "Black",
       cityBadgeScore: 0,
       country: req.body.country,
-      countryVisibility: req.body.countryVisibility || 'Public',
+      countryVisibility: req.body.countryVisibility,
       countryBadge: "Black",
       countryBadgeScore: 0,
       nationality: req.body.nationality,
-      nationalityVisibility: req.body.nationalityVisibility || 'Public',
+      nationalityVisibility: req.body.nationalityVisibility,
       nationalityBadge: "Black",
       nationalityBadgeScore: 0,
       residentStatus: req.body.residentStatus,
-      residentStatusVisibility: req.body.residentStatusVisibility || 'Public',
+      residentStatusVisibility: req.body.residentStatusVisibility,
       residentStatusBadge: "Black",
       residentStatusBadgeScore: 0,
       maritalStatus: req.body.maritalStatus,
-      maritalStatusVisibility: req.body.maritalStatusVisibility || 'Public',
+      maritalStatusVisibility: req.body.maritalStatusVisibility,
       maritalStatusBadge: "Black",
       maritalStatusBadgeScore: 0,
       shiftPreferences,
-      shiftPreferencesVisibility: req.body.shiftPreferencesVisibility || 'Public',
+      shiftPreferencesVisibility: req.body.shiftPreferencesVisibility,
       shiftPreferencesBadge: "Black",
       shiftPreferencesBadgeScore: 0,
       workAuthorization,
-      workAuthorizationVisibility: req.body.workAuthorizationVisibility || 'Public',
+      workAuthorizationVisibility: req.body.workAuthorizationVisibility,
       workAuthorizationBadge: "Black",
       workAuthorizationBadgeScore: 0,
       resume,
-      resumeVisibility: req.body.resumeVisibility || 'Public',
+      resumeVisibility: req.body.resumeVisibility,
       resumeBadge: "Black",
       resumeBadgeScore: 0,
       education,
@@ -305,6 +311,17 @@ export const createProfile = async (req, res) => {
       createdAt: new Date(),
       updatedAt: new Date()
     };
+
+    // Debug: Log the profileData to verify visibility values
+    console.log('Profile data visibility check:', {
+      nameVisibility: profileData.nameVisibility,
+      mobileVisibility: profileData.mobileVisibility,
+      emailVisibility: profileData.emailVisibility,
+      cityVisibility: profileData.cityVisibility,
+      countryVisibility: profileData.countryVisibility,
+      profilePictureVisibility: profileData.profilePictureVisibility,
+      resumeVisibility: profileData.resumeVisibility
+    });
 
     // Create or update profile
     let profile;
@@ -355,38 +372,38 @@ export const createProfile = async (req, res) => {
   }
 };
 
-// Get profile by user ID
-
-
-
-
+// === getProfileByUserId ===
 export const getProfileByUserId = async (req, res) => {
   try {
     const { userId } = req.params;
-    
     const profile = await ProfileModel.findOne({ userId });
-    
+
     if (!profile) {
-      return res.status(404).json({
-        success: false,
-        message: 'Profile not found'
-      });
+      return res.status(404).json({ success: false, message: "Profile not found" });
     }
+
+    const profileData = profile.toObject();
+
+    // Always send lockedFields info for frontend
+    profileData.education = profileData.education?.map((edu) => ({
+      ...edu,
+      lockedFields: ["degreeTitle", "institute", "startDate"],
+    }));
+
+    profileData.experience = profileData.experience?.map((exp) => ({
+      ...exp,
+      lockedFields: ["jobTitle", "company", "startDate"],
+    }));
 
     res.status(200).json({
       success: true,
-      data: profile
+      data: profileData,
     });
   } catch (error) {
     console.error("Error fetching profile:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch profile",
-      error: error.message
-    });
+    res.status(500).json({ success: false, message: "Failed to fetch profile" });
   }
 };
-
 
 export const updateProfile = async (req, res) => {
   try {
@@ -440,11 +457,26 @@ export const updateProfile = async (req, res) => {
       }
     }
 
-    // Process education array
+    // Process education array with backend non-editable field logic
     if (req.body.education && Array.isArray(req.body.education)) {
       updateData.education = await Promise.all(
         req.body.education.map(async (edu, index) => {
           const educationData = { ...edu };
+          
+          // Check if this is an existing education entry that was previously submitted
+          const existingEdu = existingProfile.education && existingProfile.education[index];
+          const isExistingSubmitted = existingEdu && existingEdu.isSubmitted;
+          
+          // If this is an existing submitted entry, preserve non-editable fields
+          if (isExistingSubmitted) {
+            educationData.degreeTitle = existingEdu.degreeTitle;
+            educationData.institute = existingEdu.institute;
+            educationData.startDate = existingEdu.startDate;
+            educationData.isSubmitted = true; // Keep submitted status
+          } else {
+            // For new entries, use the submitted flag from frontend
+            educationData.isSubmitted = edu.isSubmitted || false;
+          }
           
           // Handle degree file
           if (req.files && req.files.education && req.files.education[index] && req.files.education[index].degreeFile) {
@@ -483,11 +515,26 @@ export const updateProfile = async (req, res) => {
       );
     }
 
-    // Process experience array
+    // Process experience array with backend non-editable field logic
     if (req.body.experience && Array.isArray(req.body.experience)) {
       updateData.experience = await Promise.all(
         req.body.experience.map(async (exp, index) => {
           const experienceData = { ...exp };
+          
+          // Check if this is an existing experience entry that was previously submitted
+          const existingExp = existingProfile.experience && existingProfile.experience[index];
+          const isExistingSubmitted = existingExp && existingExp.isSubmitted;
+          
+          // If this is an existing submitted entry, preserve non-editable fields
+          if (isExistingSubmitted) {
+            experienceData.jobTitle = existingExp.jobTitle;
+            experienceData.company = existingExp.company;
+            experienceData.startDate = existingExp.startDate;
+            experienceData.isSubmitted = true; // Keep submitted status
+          } else {
+            // For new entries, use the submitted flag from frontend
+            experienceData.isSubmitted = exp.isSubmitted || false;
+          }
           
           // Ensure jobFunctions is an array
           if (!Array.isArray(experienceData.jobFunctions)) {
@@ -635,13 +682,6 @@ export const updateProfile = async (req, res) => {
   }
 };
 
-// Controller/personalprofilecontroller.js
-
-
-
-
-
-// Controller/personalprofilecontroller.js
 export const getPublicProfiles = async (req, res) => {
   try {
     const loggedInUserId = req.query.loggedInUserId;
@@ -764,8 +804,6 @@ export const getProfileById = async (req, res) => {
   }
 };
 
-
-
 export const getProfilePicture = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -801,9 +839,6 @@ export const getProfilePicture = async (req, res) => {
     });
   }
 };
-
-
-
 
 const BADGE_THRESHOLDS = [
   { name: "Platinum", threshold: 20 },
@@ -864,7 +899,6 @@ const hasMatchingCompanies = async (validatorId, validateeId) => {
   }
 };
 
-
 export const updateAllBadgeScores = async (req, res) => {
   try {
     const { id } = req.params;
@@ -900,7 +934,13 @@ export const updateAllBadgeScores = async (req, res) => {
     }
 
     // Verify company match
- 
+    const hasMatching = await hasMatchingCompanies(voterId, profile.userId);
+    if (!hasMatching) {
+      return res.status(403).json({ 
+        success: false, 
+        error: "You can only validate profiles from people who worked at the same company as you." 
+      });
+    }
 
     // Prepare updates
     const updates = { 
@@ -1020,10 +1060,8 @@ export const updateAllBadgeScores = async (req, res) => {
   }
 };
 
-
-
 export const getallprofiledata = async(req , res)=>{
- try {
+  try {
     const { userId } = req.params;
 
     const profile = await ProfileModel.findOne({ userId });

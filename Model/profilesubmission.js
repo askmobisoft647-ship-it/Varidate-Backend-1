@@ -133,13 +133,15 @@ maritalStatusVotedBy: [  {type: mongoose.Schema.Types.ObjectId, ref: "User",},],
       instituteVisibility: { type: String, enum: visibilityEnum,  required: true  ,default: "Public"},
       instituteBadge: { type: String, enum: badgeEnum, default: "Black" },
       instituteBadgeScore: { type: Number, default: 0 },
-      instituteVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Added for education.institute
+      instituteVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], 
+       instituteLocked: { type: Boolean, default: false }, // Added for education.institute
 
       startDate: { type: Date, required: true },
       startDateVisibility: { type: String, enum: visibilityEnum,  required: true ,default: "Public" },
       startDateBadge: { type: String, enum: badgeEnum, default: "Black" },
       startDateBadgeScore: { type: Number, default: 0 },
-      startDateVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Added for education.startDate
+      startDateVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+          startDateLocked: { type: Boolean, default: false },   // Added for education.startDate
 
       endDate: { type: Date, required: true },
       endDateVisibility: { type: String, enum: visibilityEnum,  required: true  ,default: "Public"},
@@ -157,7 +159,8 @@ maritalStatusVotedBy: [  {type: mongoose.Schema.Types.ObjectId, ref: "User",},],
       degreeFileVisibility: { type: String, enum: visibilityEnum,  required: true ,default: "Public"},
       degreeFileBadge: { type: String, enum: badgeEnum, default: "Black" },
       degreeFileBadgeScore: { type: Number, default: 0 },
-      degreeFileVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Added for education.degreeFile
+      degreeFileVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], 
+        degreeTitleLocked: { type: Boolean, default: false }, // 🔒 lock flag// Added for education.degreeFile
 
       website: { type: String, required: true },
       websiteVisibility: { type: String, enum: visibilityEnum,  required: true ,default: "Public" },
@@ -179,19 +182,22 @@ maritalStatusVotedBy: [  {type: mongoose.Schema.Types.ObjectId, ref: "User",},],
       jobTitleVisibility: { type: String, enum: visibilityEnum, default: "Public", required: true },
       jobTitleBadge: { type: String, enum: badgeEnum, default: "Black" },
       jobTitleBadgeScore: { type: Number, default: 0 },
-      jobTitleVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Added for experience.jobTitle
+      jobTitleVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+       jobTitleLocked: { type: Boolean, default: false },   // 🔒 lock flag // Added for experience.jobTitle
 
       company: { type: String, required: true },
       companyVisibility: { type: String, enum: visibilityEnum, default: "Public", required: true },
       companyBadge: { type: String, enum: badgeEnum, default: "Black" },
       companyBadgeScore: { type: Number, default: 0 },
-      companyVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Added for experience.company
+      companyVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+        companyLocked: { type: Boolean, default: false }, // Added for experience.company
 
       startDate: { type: Date, required: true },
       startDateVisibility: { type: String, enum: visibilityEnum, default: "Public", required: true },
       startDateBadge: { type: String, enum: badgeEnum, default: "Black" },
       startDateBadgeScore: { type: Number, default: 0 },
-      startDateVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Added for experience.startDate
+      startDateVotedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+       startDateLocked: { type: Boolean, default: false },  // Added for experience.startDate
 
       endDate: { type: Date, required: true },
       endDateVisibility: { type: String, enum: visibilityEnum, default: "Public", required: true },
